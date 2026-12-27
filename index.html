@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0816">
+<title>에테리아 연대기: 잔불의 성배</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" aria-label="게임 화면"></canvas>
+
+<!-- ================= HUD ================= -->
+<div id="hud" class="hidden">
+  <div id="hud-top-left">
+    <div id="party-frame" class="hud-panel">
+      <div id="class-portrait"><img id="class-portrait-img" alt=""></div>
+      <div id="party-info">
+        <div class="party-row">
+          <span id="player-name">모험가</span>
+          <span id="player-class">성기사</span>
+          <span id="player-level">Lv.1</span>
+        </div>
+        <div class="bar hp"><div id="bar-hp-fill" class="fill"></div><span id="bar-hp-text" class="bar-text"></span></div>
+        <div class="bar mp"><div id="bar-mp-fill" class="fill"></div><span id="bar-mp-text" class="bar-text"></span></div>
+        <div class="bar stam"><div id="bar-stam-fill" class="fill"></div></div>
+        <div class="bar xp"><div id="bar-xp-fill" class="fill"></div><span id="bar-xp-text" class="bar-text"></span></div>
+      </div>
+    </div>
+    <div id="quest-tracker"></div>
+  </div>
+
+  <div id="hud-top-right">
+    <div id="area-plate" class="hud-panel">
+      <span id="area-name">여명의 마을</span>
+      <span id="area-en">Dawnveil Village</span>
+    </div>
+    <div id="minimap-wrap"><canvas id="minimap" width="168" height="126"></canvas></div>
+    <div id="hud-chips">
+      <span class="chip gold"><i>◆</i><b id="chip-gold">0</b></span>
+      <span class="chip shard"><i>✦</i><b id="chip-shards">0/3</b></span>
+    </div>
+    <div id="hud-buttons">
+      <button id="btn-map" class="hud-btn" title="지역 지도 (Tab)">지도</button>
+      <button id="btn-sound" class="hud-btn" title="소리 (M)">소리</button>
+      <button id="btn-menu" class="hud-btn" title="메뉴 (Esc)">☰</button>
+    </div>
+  </div>
+
+  <!-- 보스 체력바 -->
+  <div id="boss-bar" class="hidden">
+    <div id="boss-name-row"><span id="boss-name">보스</span><span id="boss-title"></span><span id="boss-phase"></span></div>
+    <div id="boss-hp"><div id="boss-hp-lag" class="fill"></div><div id="boss-hp-fill" class="fill"></div><span id="boss-hp-text"></span></div>
+  </div>
+
+  <!-- 지역 배너 -->
+  <div id="banner" class="hidden">
+    <div id="banner-title"></div>
+    <div id="banner-ornament">✦ ─── ✦ ─── ✦</div>
+    <div id="banner-sub"></div>
+  </div>
+
+  <!-- 토스트 -->
+  <div id="toast-wrap"></div>
+
+  <!-- PC 스킬바 -->
+  <div id="skill-bar">
+    <div class="slot skill" id="slot-k" data-key="K">
+      <img id="slot-k-img" alt="">
+      <span class="slot-key">K</span><span class="slot-mp" id="slot-k-mp">14</span>
+      <div class="slot-cd" id="slot-k-cd"></div><span class="slot-cd-text" id="slot-k-cdt"></span>
+      <span class="slot-name" id="slot-k-name">스킬1</span>
+    </div>
+    <div class="slot skill" id="slot-l" data-key="L">
+      <img id="slot-l-img" alt="">
+      <span class="slot-key">L</span><span class="slot-mp" id="slot-l-mp">22</span>
+      <div class="slot-cd" id="slot-l-cd"></div><span class="slot-cd-text" id="slot-l-cdt"></span>
+      <span class="slot-name" id="slot-l-name">스킬2</span>
+    </div>
+    <div class="slot-sep"></div>
+    <div class="slot potion" id="slot-p1" data-key="1">
+      <img id="slot-p1-img" alt=""><span class="slot-key">1</span><span class="slot-count" id="slot-p1-count">3</span><span class="slot-name">체력 포션</span>
+    </div>
+    <div class="slot potion" id="slot-p2" data-key="2">
+      <img id="slot-p2-img" alt=""><span class="slot-key">2</span><span class="slot-count" id="slot-p2-count">1</span><span class="slot-name">마나 포션</span>
+    </div>
+    <div class="slot-sep"></div>
+    <div class="slot keyhint" id="slot-dodge" data-key="Shift">
+      <div class="dodge-glyph">⟲</div><span class="slot-key">Shift</span><span class="slot-name">회피 구르기</span>
+    </div>
+  </div>
+
+  <!-- 모바일 컨트롤 -->
+  <div id="mobile-controls">
+    <div id="joystick-zone">
+      <div id="joystick-base"><div id="joystick-knob"></div></div>
+    </div>
+    <div id="action-cluster">
+      <button class="act-btn sm interact hidden" id="btn-interact">E</button>
+      <button class="act-btn sm dodge" id="btn-dodge">회피</button>
+      <button class="act-btn sm potion" id="btn-potion">포션</button>
+      <button class="act-btn md skill" id="btn-k"><img id="btn-k-img" alt=""><span>스킬1</span></button>
+      <button class="act-btn lg atk" id="btn-atk">공격</button>
+      <button class="act-btn md skill" id="btn-l"><img id="btn-l-img" alt=""><span>스킬2</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 대화 ================= -->
+<div id="dialog-layer" class="hidden">
+  <div id="dialog-box">
+    <div id="dialog-portrait"><canvas id="dialog-portrait-canvas" width="104" height="120"></canvas></div>
+    <div id="dialog-content">
+      <div id="dialog-name-row"><span id="dialog-name"></span><span id="dialog-title"></span></div>
+      <div id="dialog-text"></div>
+      <div id="dialog-choices"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 상점 ================= -->
+<div id="shop-layer" class="overlay hidden">
+  <div class="panel shop-panel">
+    <div class="panel-header">
+      <h2 id="shop-title">상점</h2>
+      <div class="header-right"><span id="shop-gold" class="gold-pill">0 G</span><button class="close-btn" data-close>✕</button></div>
+    </div>
+    <p id="shop-desc"></p>
+    <div id="shop-msg"></div>
+    <div id="shop-list"></div>
+  </div>
+</div>
+
+<!-- ================= 인벤토리 ================= -->
+<div id="inventory-layer" class="overlay hidden">
+  <div class="panel inv-panel">
+    <div class="panel-header">
+      <h2>인벤토리 · 장비</h2>
+      <div class="header-right"><span id="inv-gold" class="gold-pill">0 G</span><button class="close-btn" data-close>✕</button></div>
+    </div>
+    <div id="inv-body">
+      <div id="inv-left">
+        <div id="inv-equip"></div>
+        <div id="inv-stats"></div>
+      </div>
+      <div id="inv-right">
+        <div class="inv-section-title">보유 장비</div>
+        <div id="inv-items"></div>
+        <div class="inv-section-title">포션</div>
+        <div id="inv-potions"></div>
+      </div>
+    </div>
+    <div class="panel-footer">
+      <button id="inv-save" class="fantasy-btn small">저장하기</button>
+      <button id="inv-close" class="fantasy-btn small">닫기 (I)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 일시정지 ================= -->
+<div id="pause-layer" class="overlay hidden">
+  <div class="panel pause-panel">
+    <div class="panel-header"><h2>일시정지</h2><button class="close-btn" data-close>✕</button></div>
+    <div class="pause-buttons">
+      <button id="pause-resume" class="fantasy-btn">계속하기</button>
+      <button id="pause-save" class="fantasy-btn">현재 진행 저장</button>
+      <button id="pause-title" class="fantasy-btn">타이틀로 돌아가기</button>
+    </div>
+    <div class="pause-controls">
+      <b>조작법</b>
+      <span>WASD / 방향키 — 이동</span><span>J / Space / 좌클릭 — 기본 공격</span><span>K · L — 스킬</span><span>Shift — 회피 구르기</span>
+      <span>E — 상호작용</span><span>I — 인벤토리 · 장비</span><span>1 · 2 — 포션</span><span>Tab — 지도</span><span>M — 소리</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 지도 ================= -->
+<div id="map-layer" class="overlay hidden">
+  <div class="panel map-panel">
+    <div class="panel-header"><h2 id="map-title">지역 지도</h2><button class="close-btn" data-close>✕</button></div>
+    <canvas id="map-canvas" width="960" height="720"></canvas>
+    <div id="map-legend">
+      <span><i class="lg player"></i>현재 위치</span><span><i class="lg enemy"></i>적</span><span><i class="lg boss"></i>보스</span>
+      <span><i class="lg npc"></i>NPC</span><span><i class="lg portal"></i>포털</span><span><i class="lg chest"></i>상자</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 타이틀 ================= -->
+<div id="title-screen" class="screen">
+  <div class="title-inner">
+    <div class="title-kicker">CHRONICLES OF AETHERIA</div>
+    <h1 id="game-title">에테리아 연대기</h1>
+    <div class="title-divider"><span>✦</span></div>
+    <div id="game-subtitle">잔불의 성배</div>
+    <div id="title-buttons">
+      <button id="btn-new" class="fantasy-btn primary">새 게임</button>
+      <button id="btn-continue" class="fantasy-btn">이어하기</button>
+    </div>
+    <div id="title-save-info"></div>
+  </div>
+  <div class="title-footer">세 개의 성배 조각을 모아 흑요석 성채의 봉인을 풀고, 타락한 군주 말라카이를 쓰러뜨려라.</div>
+</div>
+
+<!-- ================= 클래스 선택 ================= -->
+<div id="class-screen" class="screen hidden">
+  <div class="class-head">
+    <div class="title-kicker">CHOOSE YOUR PATH</div>
+    <h2 class="screen-title">클래스를 선택하세요</h2>
+  </div>
+  <div id="class-cards"></div>
+  <button id="btn-class-back" class="fantasy-btn small">← 돌아가기 (Esc)</button>
+</div>
+
+<!-- ================= 프롤로그 ================= -->
+<div id="intro-screen" class="screen hidden">
+  <div class="intro-box">
+    <div class="title-kicker">PROLOGUE</div>
+    <div id="intro-text"></div>
+    <button id="btn-intro-start" class="fantasy-btn primary">모험 시작 (Enter)</button>
+  </div>
+</div>
+
+<!-- ================= 사망 ================= -->
+<div id="death-layer" class="overlay screen hidden">
+  <div class="result-box death">
+    <div class="result-title">쓰러졌습니다…</div>
+    <p class="result-sub">어둠이 시야를 덮었다. 그러나 잔불은 아직 꺼지지 않았다.</p>
+    <p class="result-note">부활 시 소지 골드의 10%를 잃습니다.</p>
+    <button id="btn-respawn" class="fantasy-btn primary">여명의 마을에서 다시 일어나기</button>
+    <button id="btn-death-title" class="fantasy-btn small">타이틀로</button>
+  </div>
+</div>
+
+<!-- ================= 승리 ================= -->
+<div id="victory-layer" class="overlay screen hidden">
+  <div class="result-box victory">
+    <div class="title-kicker">THE EMBER CHALICE RESTORED</div>
+    <div class="result-title">잔불의 성배가 다시 타오르다</div>
+    <div id="victory-text"></div>
+    <div id="victory-stats"></div>
+    <div class="result-buttons">
+      <button id="btn-continue-explore" class="fantasy-btn primary">계속 탐험하기</button>
+      <button id="btn-victory-title" class="fantasy-btn small">타이틀로</button>
+    </div>
+  </div>
+</div>
+
+<div id="fade-layer"></div>
+<noscript>이 게임을 플레이하려면 JavaScript가 필요합니다.</noscript>
+
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/world.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

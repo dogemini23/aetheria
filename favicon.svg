@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/>
+      <stop offset="0.45" stop-color="#e8c15a"/>
+      <stop offset="1" stop-color="#a8761f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.32" r="0.6">
+      <stop offset="0" stop-color="#ffb347" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#141024"/>
+  <rect x="0.6" y="0.6" width="30.8" height="30.8" rx="6.4" fill="none" stroke="#e8c15a" stroke-opacity="0.5" stroke-width="1.2"/>
+  <circle cx="16" cy="12" r="12" fill="url(#glow)"/>
+  <!-- 잔불 (ember flame) -->
+  <path d="M16 1.8c2.3 2.5 3.3 4.2 1.9 6.1h-3.8c-1.4-1.9-.4-3.6 1.9-6.1z" fill="#ffb347"/>
+  <path d="M16 4.1c1 1.2 1.4 2 .8 2.9h-1.6c-.6-.9-.2-1.7.8-2.9z" fill="#fff3c4"/>
+  <!-- 성배 (chalice) -->
+  <ellipse cx="16" cy="9.1" rx="7.8" ry="1.7" fill="#fff3c4"/>
+  <path d="M8.4 9.1h15.2c0 5.6-3.3 9.3-7.6 9.3s-7.6-3.7-7.6-9.3z" fill="url(#gold)"/>
+  <path d="M13.4 12.4l2.6-2.2 2.6 2.2-2.6 2.6z" fill="#fff3c4" fill-opacity="0.85"/>
+  <rect x="14.9" y="18.2" width="2.2" height="5.6" fill="url(#gold)"/>
+  <circle cx="16" cy="20" r="2.1" fill="#e8c15a"/>
+  <rect x="9.8" y="23.6" width="12.4" height="2.4" rx="1.2" fill="url(#gold)"/>
+  <rect x="11.6" y="26.2" width="8.8" height="1.8" rx="0.9" fill="#a8761f"/>
+</svg>
