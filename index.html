@@ -42,11 +42,20 @@
       <span class="chip shard"><i>✦</i><b id="chip-shards">0/3</b></span>
     </div>
     <div id="hud-buttons">
+      <button id="btn-journal" class="hud-btn" title="모험 수첩 (U)">수첩</button>
       <button id="btn-map" class="hud-btn" title="지역 지도 (Tab)">지도</button>
       <button id="btn-sound" class="hud-btn" title="소리 (M)">소리</button>
       <button id="btn-menu" class="hud-btn" title="메뉴 (Esc)">☰</button>
     </div>
   </div>
+
+  <!-- 콤보 카운터 -->
+  <div id="combo-counter" class="hidden">
+    <b id="combo-num">x3</b><span id="combo-label">COMBO</span>
+  </div>
+
+  <!-- 시네마틱 레터박스 -->
+  <div id="cine-bars" class="hidden"><i class="top"></i><i class="bottom"></i></div>
 
   <!-- 보스 체력바 -->
   <div id="boss-bar" class="hidden">
@@ -136,8 +145,12 @@
 <div id="inventory-layer" class="overlay hidden">
   <div class="panel inv-panel">
     <div class="panel-header">
-      <h2>인벤토리 · 장비</h2>
+      <h2 id="inv-title">인벤토리 · 장비</h2>
       <div class="header-right"><span id="inv-gold" class="gold-pill">0 G</span><button class="close-btn" data-close>✕</button></div>
+    </div>
+    <div id="inv-tabs">
+      <button class="inv-tab active" data-tab="gear">장비</button>
+      <button class="inv-tab" data-tab="journal">모험 수첩</button>
     </div>
     <div id="inv-body">
       <div id="inv-left">
@@ -151,6 +164,7 @@
         <div id="inv-potions"></div>
       </div>
     </div>
+    <div id="journal-body" class="hidden"></div>
     <div class="panel-footer">
       <button id="inv-save" class="fantasy-btn small">저장하기</button>
       <button id="inv-close" class="fantasy-btn small">닫기 (I)</button>
@@ -170,7 +184,7 @@
     <div class="pause-controls">
       <b>조작법</b>
       <span>WASD / 방향키 — 이동</span><span>J / Space / 좌클릭 — 기본 공격</span><span>K · L — 스킬</span><span>Shift — 회피 구르기</span>
-      <span>E — 상호작용</span><span>I — 인벤토리 · 장비</span><span>1 · 2 — 포션</span><span>Tab — 지도</span><span>M — 소리</span>
+      <span>E — 상호작용</span><span>I — 인벤토리 · 장비</span><span>U — 모험 수첩</span><span>1 · 2 — 포션</span><span>Tab — 지도</span><span>M — 소리</span>
     </div>
   </div>
 </div>
@@ -187,13 +201,27 @@
   </div>
 </div>
 
+<!-- ================= 잔불의 축복 (3택 카드) ================= -->
+<div id="blessing-layer" class="overlay hidden">
+  <div class="blessing-wrap">
+    <div class="blessing-head">
+      <div class="title-kicker">Blessings of the Ember Chalice</div>
+      <h2 class="blessing-title">잔불의 축복</h2>
+      <p id="blessing-sub" class="blessing-sub">세 가지 축복 중 하나를 선택하세요</p>
+    </div>
+    <div id="blessing-cards"></div>
+    <div class="blessing-hint">1 · 2 · 3 키로도 선택할 수 있습니다</div>
+  </div>
+</div>
+
 <!-- ================= 타이틀 ================= -->
 <div id="title-screen" class="screen">
   <div class="title-inner">
-    <div class="title-kicker">CHRONICLES OF AETHERIA</div>
+    <div class="title-kicker">Chronicles of Aetheria</div>
+    <div class="title-rule"><i></i><span>✦</span><i></i></div>
     <h1 id="game-title">에테리아 연대기</h1>
-    <div class="title-divider"><span>✦</span></div>
-    <div id="game-subtitle">잔불의 성배</div>
+    <div class="title-divider"><span>잔불의 성배</span></div>
+    <div id="game-subtitle">The Ember Chalice</div>
     <div id="title-buttons">
       <button id="btn-new" class="fantasy-btn primary">새 게임</button>
       <button id="btn-continue" class="fantasy-btn">이어하기</button>

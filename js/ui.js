@@ -41,7 +41,15 @@
     $('btn-intro-start').addEventListener('click', () => E.beginAdventure());
     // HUD 버튼
     $('btn-map').addEventListener('click', () => { if (G.state === 'playing') E.openMap(); });
+    $('btn-journal').addEventListener('click', () => { if (G.state === 'playing') E.openJournal(); });
     $('btn-sound').addEventListener('click', () => E.toggleMute());
+    // 인벤토리 탭 (장비 / 모험 수첩)
+    document.querySelectorAll('#inv-tabs .inv-tab').forEach(b => b.addEventListener('click', () => switchInvTab(b.getAttribute('data-tab'))));
+    // 축복 카드 선택
+    $('blessing-cards').addEventListener('click', (ev) => {
+      const card = ev.target.closest('.bless-card');
+      if (card && !card.disabled) E.chooseBlessing(parseInt(card.getAttribute('data-idx'), 10));
+    });
     $('btn-menu').addEventListener('click', () => { if (G.state === 'playing') E.openPause(); else if (['shop', 'inventory', 'map', 'pause'].includes(G.state)) E.closeOverlay(); });
     // 스킬바 클릭
     $('slot-k').addEventListener('click', () => { if (G.state === 'playing') G.input.kQueued = true; });
@@ -83,7 +91,7 @@
   /* =====================================================================
    * 상태 전환
    * ===================================================================== */
-  const HUD_STATES = ['playing', 'dialog', 'shop', 'inventory', 'map', 'pause', 'dead'];
+  const HUD_STATES = ['playing', 'dialog', 'shop', 'inventory', 'map', 'pause', 'dead', 'blessing'];
   UI.onStateChange = function (state) {
     $('hud').classList.toggle('hidden', !HUD_STATES.includes(state));
     $('title-screen').classList.toggle('hidden', state !== 'title');
@@ -96,12 +104,80 @@
     $('pause-layer').classList.toggle('hidden', state !== 'pause');
     $('death-layer').classList.toggle('hidden', state !== 'dead');
     $('victory-layer').classList.toggle('hidden', state !== 'victory');
+    if (state !== 'blessing') { $('blessing-layer').classList.add('hidden'); }
     if (state === 'map') drawMapOverlay();
-    if (state === 'inventory') renderInventory();
+    if (state === 'inventory') { switchInvTab(G.invTab || 'gear'); renderInventory(); }
     if (state === 'shop') renderShop();
     if (state === 'title') UI.showTitle(E.hasSave());
     if (state === 'playing') { autoAttack = false; $('btn-atk').classList.remove('on'); }
   };
+
+  /* ---------- 인벤토리 탭 / 모험 수첩 ---------- */
+  function switchInvTab(tab) {
+    G.invTab = tab === 'journal' ? 'journal' : 'gear';
+    document.querySelectorAll('#inv-tabs .inv-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === G.invTab));
+    $('inv-body').classList.toggle('hidden', G.invTab !== 'gear');
+    $('journal-body').classList.toggle('hidden', G.invTab !== 'journal');
+    $('inv-title').textContent = G.invTab === 'journal' ? '모험 수첩' : '인벤토리 · 장비';
+    if (G.invTab === 'journal') renderJournal(); else renderInventory();
+  }
+  UI.openInventory = function (tab) { switchInvTab(tab || G.invTab || 'gear'); renderInventory(); };
+  function renderJournal() {
+    const J = E.getJournal();
+    const el = $('journal-body'); if (!el) return;
+    // 고대 비석
+    const loreHtml = J.lore.map((l, i) => {
+      if (!l.found) return '<div class="j-lore locked"><div class="j-lore-head"><span class="j-idx">' + (i + 1) + '</span><span class="j-lore-title">미해독 비석</span><span class="j-area">' + l.area + '</span></div><div class="j-lore-text">아직 읽지 않은 고대의 기록이다.</div></div>';
+      return '<div class="j-lore"><div class="j-lore-head"><span class="j-idx">' + (i + 1) + '</span><span class="j-lore-title">' + escapeHtml(l.title) + '</span><span class="j-area">' + l.area + '</span></div><div class="j-lore-text">' + escapeHtml(l.text) + '</div></div>';
+    }).join('');
+    // 몬스터 도감
+    const monHtml = J.monsters.map(m => m.unlocked
+      ? '<div class="j-mon' + (m.boss ? ' boss' : '') + '"><div class="j-mon-sil"><b>' + escapeHtml(m.name.slice(0, 1)) + '</b></div><div class="j-mon-info"><div class="j-mon-name">' + escapeHtml(m.name) + (m.boss ? ' <span class="j-tag">보스</span>' : '') + '<span class="j-kills">처치 ' + m.kills + '</span></div><div class="j-mon-desc">' + escapeHtml(m.desc) + '</div></div></div>'
+      : '<div class="j-mon locked"><div class="j-mon-sil">?</div><div class="j-mon-info"><div class="j-mon-name">???</div><div class="j-mon-desc">' + (m.boss ? '강력한 존재의 기운이 느껴진다…' : '아직 마주치지 못한 몬스터.') + '</div></div></div>').join('');
+    // 업적
+    const achHtml = J.achievements.map(a => '<div class="j-ach' + (a.unlocked ? ' on' : '') + '"><span class="j-ach-ico">' + (a.unlocked ? a.icon : '·') + '</span><span class="j-ach-txt"><b>' + escapeHtml(a.name) + '</b><small>' + escapeHtml(a.desc) + '</small></span></div>').join('');
+    // 축복
+    const blHtml = J.blessings.filter(b => b.lv > 0).map(b => '<div class="j-bless" style="--bc:' + b.color + '"><img src="' + S.icons['bless_' + b.id] + '" alt=""><div><b>' + escapeHtml(b.name) + ' <span>Lv.' + b.lv + '/' + b.maxLv + '</span></b><small>' + escapeHtml(b.desc) + '</small></div></div>').join('') || '<div class="j-empty">아직 받은 축복이 없다. 레벨업하거나 성배 조각을 얻으면 잔불의 축복을 선택할 수 있다.</div>';
+    el.innerHTML =
+      '<div class="j-stats">' +
+        '<div><b>' + J.loreFound + '</b><span>고대 비석</span></div>' +
+        '<div><b>' + J.achCount + '/' + J.achievements.length + '</b><span>업적</span></div>' +
+        '<div><b>' + J.monsters.filter(m => m.unlocked).length + '/' + J.monsters.length + '</b><span>도감</span></div>' +
+        '<div><b>' + J.stats.justDodges + '</b><span>저스트 회피</span></div>' +
+        '<div><b>' + J.stats.maxCombo + '</b><span>최고 콤보</span></div>' +
+      '</div>' +
+      '<div class="j-sec-title"><span>고대 룬 비석</span><em>' + J.loreFound + ' / ' + J.loreTotal + '</em></div><div class="j-lore-list">' + loreHtml + '</div>' +
+      '<div class="j-sec-title"><span>몬스터 도감</span><em>' + J.monsters.filter(m => m.unlocked).length + ' / ' + J.monsters.length + '</em></div><div class="j-mon-grid">' + monHtml + '</div>' +
+      '<div class="j-sec-title"><span>업적 배지</span><em>' + J.achCount + ' / ' + J.achievements.length + '</em></div><div class="j-ach-grid">' + achHtml + '</div>' +
+      '<div class="j-sec-title"><span>잔불의 축복</span><em>' + J.blessings.reduce((s, b) => s + b.lv, 0) + '회</em></div><div class="j-bless-list">' + blHtml + '</div>';
+  }
+
+  /* ---------- 잔불의 축복 3택 카드 ---------- */
+  UI.openBlessing = function (choices, reason) {
+    $('blessing-layer').classList.remove('hidden');
+    $('blessing-sub').textContent = reason && reason.reason === 'shard' ? '성배 조각의 빛이 축복이 되어 내린다 — 하나를 선택하세요' : '레벨업의 잔불이 타오른다 — 하나를 선택하세요';
+    const wrap = $('blessing-cards'); wrap.innerHTML = '';
+    (choices || []).forEach((b, i) => {
+      const cur = (G.flags.blessings && G.flags.blessings[b.id]) || 0;
+      const next = Math.min(b.maxLv, cur + 1);
+      const card = document.createElement('button');
+      card.className = 'bless-card' + (cur > 0 ? ' upgrade' : '');
+      card.setAttribute('data-idx', i);
+      card.setAttribute('data-bless', b.id);
+      card.style.setProperty('--bc', b.color);
+      card.innerHTML =
+        '<span class="bless-key">' + (i + 1) + '</span>' +
+        '<span class="bless-emblem"><img src="' + S.icons['bless_' + b.id] + '" alt=""></span>' +
+        '<span class="bless-en">' + escapeHtml(b.en) + '</span>' +
+        '<span class="bless-name">' + escapeHtml(b.name) + '</span>' +
+        '<span class="bless-lv">' + (cur > 0 ? 'Lv.' + cur + ' → <b>Lv.' + next + '</b>' : '새로운 축복 · Lv.1') + '</span>' +
+        '<span class="bless-rule"></span>' +
+        '<span class="bless-desc">' + escapeHtml(b.desc(next)) + '</span>' +
+        '<span class="bless-foot">선택 ( ' + (i + 1) + ' )</span>';
+      wrap.appendChild(card);
+    });
+  };
+  UI.closeBlessing = function () { $('blessing-layer').classList.add('hidden'); }; 
 
   /* =====================================================================
    * 타이틀 / 클래스 선택 / 프롤로그
@@ -187,15 +263,27 @@
   /* =====================================================================
    * 배너 / 토스트
    * ===================================================================== */
-  UI.showBanner = function (title, sub) {
+  UI.showBanner = function (title, sub, opts) {
+    opts = opts || {};
     const b = $('banner');
     $('banner-title').textContent = title || '';
     $('banner-sub').textContent = sub || '';
-    b.classList.remove('hidden');
-    b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
-    if (bannerT) clearTimeout(bannerT);
-    bannerT = setTimeout(() => { b.classList.add('hidden'); }, 3200);
-  };
+    b.className = 'hidden';
+    void b.offsetWidth;
+    b.className = '';
+    b.classList.toggle('boss', !!opts.boss);
+    b.classList.toggle('soft', !!opts.soft);
+    const bars = $('cine-bars');
+    if (opts.boss) {
+      bars.classList.remove('hidden');
+      if (bannerT) clearTimeout(bannerT);
+      bannerT = setTimeout(() => { b.classList.add('hidden'); bars.classList.add('hidden'); }, 3200);
+    } else {
+      bars.classList.add('hidden');
+      if (bannerT) clearTimeout(bannerT);
+      bannerT = setTimeout(() => { b.classList.add('hidden'); }, 3200);
+    }
+  }; 
   UI.toast = function (msg, kind) {
     if (!msg) return;
     const wrap = $('toast-wrap');
@@ -223,7 +311,7 @@
       const g = c.createRadialGradient(cv.width / 2, cv.height * 0.42, 6, cv.width / 2, cv.height * 0.42, cv.width * 0.7);
       g.addColorStop(0, 'rgba(90,70,160,0.55)'); g.addColorStop(1, 'rgba(18,14,38,0)');
       c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
-      const spr = S.char[node.sprite].down[0];
+      const spr = (S.char[node.sprite].idle && S.char[node.sprite].idle.down[0]) || S.char[node.sprite].down[0];
       const sc = 2.8;
       c.drawImage(spr, Math.round(cv.width / 2 - spr.width * sc / 2), Math.round(cv.height - spr.height * sc + 6), Math.round(spr.width * sc), Math.round(spr.height * sc));
     } else box.classList.add('empty');
@@ -364,7 +452,9 @@
       ['플레이 시간', fmtTime(p.playTime)],
       ['처치한 적', G.stats.kills + '마리'],
       ['보유 골드', p.gold + ' G'],
-      ['성배 조각', E.shardCount() + ' / 3']
+      ['성배 조각', E.shardCount() + ' / 3'],
+      ['고대 비석', E.getJournal().loreFound + ' / ' + E.getJournal().loreTotal],
+      ['업적', E.getJournal().achCount + ' / ' + E.getJournal().achievements.length]
     ];
     $('victory-stats').innerHTML = stats.map(([k, v]) => '<div class="stat-row"><span>' + k + '</span><span>' + v + '</span></div>').join('');
     $('victory-layer').classList.remove('hidden');
@@ -629,6 +719,15 @@
       $('boss-hp-text').textContent = Math.ceil(Math.max(0, b.hp)) + ' / ' + b.maxHp;
       $('boss-bar').classList.toggle('phase2', b.phase >= 2);
     }
+
+    // ---- 콤보 카운터 ----
+    const cc = $('combo-counter');
+    if (G.combo && G.combo.count >= 3 && (G.state === 'playing' || G.state === 'blessing' || G.state === 'dialog')) {
+      cc.classList.remove('hidden');
+      $('combo-num').textContent = 'x' + G.combo.count + '!';
+      cc.classList.toggle('hot', G.combo.count >= 10);
+      cc.classList.toggle('pulse', G.combo.pulse > 0);
+    } else cc.classList.add('hidden');
 
     // ---- 모바일 상호작용 버튼 ----
     const inter = $('btn-interact');
